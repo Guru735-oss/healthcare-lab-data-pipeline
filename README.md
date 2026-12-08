@@ -128,6 +128,7 @@ SQL scripts are available in `sql/analytics.sql`.
 
 ## Power BI Dashboard
 
+![Healthcare Laboratory Power BI Dashboard](screenshots/dashboard_overview.png)
 The Power BI dashboard contains five visualizations:
 
 - Test status distribution.
@@ -169,7 +170,7 @@ python -m pytest -v
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/healthcare-lab-data-pipeline.git
+git clone https://github.com/Guru735-oss/healthcare-lab-data-pipeline.git
 cd healthcare-lab-data-pipeline
 ```
 
@@ -217,32 +218,60 @@ The script runs the ETL and database loading processes sequentially and generate
 
 ### 6. Run automated tests
 
-```bash
+```powershell
 python -m pytest -v
 ```
 
-### 7. Execute SQL analytics
+### 7. Verify the database in MySQL
 
-Open `sql/analytics.sql` in MySQL Workbench and execute the queries against `lab_analytics`.
+Run queries from `sql/analytics.sql` in MySQL Workbench (or the `mysql` CLI) against the `lab_analytics` database:
 
-## Project Structure
+```sql
+SELECT COUNT(*) AS total_loaded FROM lab_tests_etl;
 
-```text
-healthcare-lab-data-pipeline/
-│
-├── data/
-│   ├── raw/
-│   │   └── laboratory_tests.csv
-│   └── processed/
-│
-├── src/
-│   ├── config.py
-│   ├── etl.py
-│   ├── database.py
-│   └── load_data.py
-│
-├── sql/
-│   └── analytics.sql
-│
-├── tests/
-│   ├── test_etl
+SELECT status, COUNT(*) AS test_count
+FROM lab_tests_etl
+GROUP BY status
+ORDER BY test_count DESC;
+
+SELECT *
+FROM lab_tests_etl
+WHERE requires_review = TRUE;
+```
+
+## Power BI Setup
+
+In Power BI Desktop:
+
+1. Select **Get Data -> MySQL database**.
+2. Server: `localhost`
+3. Database: `lab_analytics`
+4. Load the `lab_tests_etl` table and build the KPI cards and visuals shown above.
+
+## Data Dictionary
+
+| Column | Meaning |
+|---|---|
+| `source_row_number` | Original row number from the source CSV |
+| `record_id` | Unique synthetic record key |
+| `sample_id` | Synthetic sample reference |
+| `test_type` | Laboratory test category |
+| `collection_datetime` | Sample collection timestamp |
+| `received_datetime` | Laboratory receipt timestamp |
+| `result_datetime` | Result timestamp; blank until completed |
+| `status` | `Completed`, `Pending`, `In Progress`, `Rejected`, or `Unknown` |
+| `department` | Processing department (`Unassigned` when missing) |
+| `sample_quality` | Synthetic sample quality category |
+| `result_value` | Fictional numeric value; not medically meaningful |
+| `result_unit` | Fictional unit label |
+| `turnaround_hours` | Hours between receipt and result |
+| `collection_date` | Date extracted from collection timestamp |
+| `requires_review` | Boolean flag indicating one or more data-quality issues |
+
+## Limitations and Next Improvements
+
+This first version is a local batch pipeline. Useful next iterations include incremental file ingestion, configurable validation rules, scheduled pipeline runs, a cloud storage source, and a cloud-hosted database.
+
+## Suggested GitHub Description
+
+End-to-end healthcare laboratory operations analytics pipeline using Python, Pandas, MySQL, SQL, and Power BI. Includes synthetic data generation, ETL, data-quality flagging, automated pytest validation, and operational analytics dashboards.
