@@ -1,197 +1,248 @@
 # Healthcare Laboratory Data Engineering and Analytics Pipeline
 
-An end-to-end portfolio project demonstrating a Python ETL pipeline, data quality checks, PostgreSQL loading, SQL analytics views, and Power BI reporting using **fictional synthetic laboratory operations data**.
+An end-to-end data engineering and analytics portfolio project demonstrating data extraction, transformation, validation, MySQL database loading, SQL analytics, and Power BI reporting using 500 fictional laboratory operational records.
 
-> This is an educational analytics project. It does not use real patient data, provide diagnoses, or support clinical decisions.
+**This is an educational project using entirely synthetic data. It does not use real patient information, provide diagnoses, or support clinical decisions.**
 
-## Architecture
+## Project Architecture
 
-CSV source -> Python extraction/validation/transformation -> PostgreSQL -> SQL views -> Power BI.
+```text
+Synthetic CSV Dataset (500 Records)
+              |
+              v
+       Python ETL Pipeline
+       (Pandas + NumPy)
+              |
+              v
+     Data Cleaning & Validation
+              |
+              v
+       MySQL Database
+        (lab_analytics)
+              |
+       +------+------+
+       |             |
+       v             v
+   SQL Analytics   Power BI
+    Queries        Dashboard
+```
 
-## Features
+## Key Features
 
-- Generates a reproducible synthetic laboratory dataset.
-- Extracts CSV data with Pandas.
-- Validates required fields, statuses, duplicate record IDs, timestamps, and completed-result fields.
-- Writes accepted and rejected records to separate CSV files.
-- Loads accepted rows into PostgreSQL using an upsert keyed by `record_id`.
-- Creates SQL views for daily and department-level operational metrics.
-- Logs pipeline activity to `logs/pipeline.log`.
+- Synthetic laboratory dataset containing 500 records.
+- Python-based ETL pipeline using Pandas and NumPy.
+- Data cleaning, standardization, and timestamp validation.
+- Duplicate record identification while retaining source records.
+- Data quality flags and records requiring review.
+- MySQL database integration using SQLAlchemy and PyMySQL.
+- Seven SQL analytics queries covering operational performance and data quality.
+- Automated pipeline execution with timestamped log files.
+- Automated ETL validation using pytest.
+- Interactive Power BI dashboard with operational KPIs and visualizations.
 
-## 1. Prerequisites
+## Technology Stack
 
-- Python 3.11 or later
-- PostgreSQL 14 or later
-- Power BI Desktop (optional, for the dashboard stage)
+| Category | Technologies |
+|---|---|
+| Programming | Python |
+| Data Processing | Pandas, NumPy |
+| Database | MySQL 8.0 |
+| Database Connectivity | SQLAlchemy, PyMySQL |
+| Analytics | SQL |
+| Visualization | Power BI |
+| Testing | Pytest |
+| Version Control | Git, GitHub |
 
-## 2. Create a virtual environment
+## Dataset Description
+
+The project uses a synthetic dataset containing 500 laboratory operational records.
+
+**Source file:** `data/raw/laboratory_tests.csv`
+
+Main columns:
+
+- `record_id`
+- `sample_id`
+- `test_type`
+- `collection_datetime`
+- `received_datetime`
+- `result_datetime`
+- `status`
+- `department`
+- `sample_quality`
+- `result_value`
+- `result_unit`
+
+Additional fields are derived during ETL, including turnaround time, collection date, data-quality flags, and review indicators.
+
+## ETL Pipeline
+
+The pipeline follows three main stages:
+
+1. **Extract:** Reads laboratory records from the source CSV file.
+2. **Transform:** Standardizes values, validates timestamps, identifies duplicates, handles missing values, calculates turnaround hours, and generates quality flags.
+3. **Load:** Loads the transformed records into the MySQL `lab_tests_etl` table.
+
+The pipeline is orchestrated using `run_pipeline.py`, which executes the ETL and database loading scripts and records execution details in timestamped log files.
+
+## Data Quality and Validation
+
+The pipeline identifies:
+
+- Duplicate record IDs.
+- Unknown status values.
+- Missing department information.
+- Invalid received timestamps.
+- Missing or inconsistent date information.
+- Records requiring manual quality review.
+
+Records are retained for analysis, with appropriate flags used to identify potential data-quality issues.
+
+### Validation Results
+
+| Metric | Result |
+|---|---:|
+| Total source records | 500 |
+| Records loaded | 500 |
+| Unique record IDs | 499 |
+| Duplicate record ID rows | 2 |
+| Unknown status records | 1 |
+| Missing department records | 1 |
+| Invalid received timestamps | 1 |
+| Records requiring review | 5 |
+| Records with calculated turnaround time | 349 |
+
+## SQL Analytics
+
+The project includes seven SQL analytics queries covering:
+
+1. Overall laboratory operational KPIs.
+2. Test status distribution.
+3. Average, minimum, and maximum turnaround time.
+4. Turnaround time distribution.
+5. Department-wise performance.
+6. Daily laboratory test volume.
+7. Data quality summary.
+
+SQL scripts are available in `sql/analytics.sql`.
+
+## Power BI Dashboard
+
+The Power BI dashboard contains five visualizations:
+
+- Test status distribution.
+- Daily laboratory test volume.
+- Department-wise test performance.
+- Test turnaround time distribution.
+- Records requiring quality review.
+
+### Key Performance Indicators
+
+| KPI | Value |
+|---|---:|
+| Total Tests | 500 |
+| Completed Tests | 349 |
+| Pending Tests | 58 |
+| Records Requiring Review | 5 |
+
+## Automated Testing
+
+The project uses pytest to validate ETL outputs and data-quality rules.
+
+The current test suite contains **9 passing tests**, covering record counts, duplicate identification, invalid values, missing departments, quality flags, and turnaround-time calculations.
+
+Run the tests using:
+
+```bash
+python -m pytest -v
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.11 or later.
+- MySQL Server 8.0.
+- MySQL Workbench.
+- Power BI Desktop (optional).
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/healthcare-lab-data-pipeline.git
+cd healthcare-lab-data-pipeline
+```
+
+### 2. Create a virtual environment
 
 Windows PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
+python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
 ```
 
-macOS/Linux:
+### 3. Install dependencies
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## 3. Create the PostgreSQL database
+### 4. Configure database credentials
 
-In pgAdmin, create a database named `lab_analytics`.
+Create a MySQL database named `lab_analytics`.
 
-Alternatively, from `psql`:
+Copy `.env.example` to `.env` and configure your local MySQL connection details:
 
-```sql
-CREATE DATABASE lab_analytics;
+```dotenv
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=lab_analytics
+DB_USER=root
+DB_PASSWORD=your_mysql_password
 ```
 
-Copy `.env.example` to `.env` and set your local PostgreSQL username and password. Do not commit `.env` to GitHub.
+Never commit your `.env` file or database credentials to GitHub.
 
-## 4. Generate synthetic source data
+### 5. Run the complete pipeline
 
 From the project root:
 
 ```bash
-python -m src.generate_data
+python run_pipeline.py
 ```
 
-This creates `data/raw/laboratory_tests.csv` with 500 fictional records and a few intentional data-quality issues for testing.
+The script runs the ETL and database loading processes sequentially and generates execution logs.
 
-## 5. Run the ETL pipeline
+### 6. Run automated tests
 
 ```bash
-python -m src.main
+python -m pytest -v
 ```
 
-Expected outputs:
+### 7. Execute SQL analytics
 
-- `data/processed/cleaned_laboratory_tests.csv`
-- `data/processed/rejected_laboratory_tests.csv`
-- `logs/pipeline.log`
-- PostgreSQL table `lab_tests`
-- PostgreSQL views `vw_daily_lab_metrics` and `vw_department_metrics`
+Open `sql/analytics.sql` in MySQL Workbench and execute the queries against `lab_analytics`.
 
-The accepted/rejected counts are calculated at runtime; they are not hard-coded.
+## Project Structure
 
-## 6. Verify the database
-
-Run these queries in pgAdmin or `psql`:
-
-```sql
-SELECT COUNT(*) AS total_loaded FROM lab_tests;
-
-SELECT status, COUNT(*) AS test_count
-FROM lab_tests
-GROUP BY status
-ORDER BY test_count DESC;
-
-SELECT *
-FROM vw_daily_lab_metrics
-ORDER BY collection_date;
-
-SELECT *
-FROM vw_department_metrics
-ORDER BY department;
-```
-
-## 7. Power BI dashboard
-
-In Power BI Desktop:
-
-1. Select **Get Data -> PostgreSQL database**.
-2. Server: `localhost`
-3. Database: `lab_analytics`
-4. Choose Import mode for the first version.
-5. Load `lab_tests`, `vw_daily_lab_metrics`, and `vw_department_metrics`.
-6. Build the dashboard pages described below.
-
-Suggested report pages:
-
-### Executive Overview
-- Total Tests
-- Completed Tests
-- Pending Tests
-- Rejected Tests
-- Average Turnaround Time (completed tests)
-- Daily test volume trend
-
-### Department Performance
-- Test volume by department
-- Completed vs rejected tests by department
-- Average turnaround time by department
-
-### Quality and Status
-- Status distribution
-- Sample quality distribution
-- Rejection trend
-- Department and date slicers
-
-Suggested DAX measures (adjust table/column names if Power BI changes them):
-
-```dax
-Total Tests = COUNTROWS(lab_tests)
-
-Completed Tests =
-CALCULATE([Total Tests], lab_tests[status] = "Completed")
-
-Pending Tests =
-CALCULATE([Total Tests], lab_tests[status] = "Pending")
-
-Rejected Tests =
-CALCULATE([Total Tests], lab_tests[status] = "Rejected")
-
-Completion Rate =
-DIVIDE([Completed Tests], [Total Tests], 0)
-
-Rejection Rate =
-DIVIDE([Rejected Tests], [Total Tests], 0)
-
-Average Turnaround Hours =
-CALCULATE(
-    AVERAGE(lab_tests[turnaround_hours]),
-    lab_tests[status] = "Completed"
-)
-```
-
-Format Completion Rate and Rejection Rate as percentages.
-
-## Data dictionary
-
-| Column | Meaning |
-|---|---|
-| record_id | Unique synthetic record key |
-| sample_id | Synthetic sample reference |
-| test_type | Laboratory test category |
-| collection_datetime | Sample collection timestamp |
-| received_datetime | Laboratory receipt timestamp |
-| result_datetime | Result timestamp; blank until completed |
-| status | Completed, Pending, In Progress, or Rejected |
-| department | Processing department |
-| sample_quality | Synthetic sample quality category |
-| result_value | Fictional numeric value; not medically meaningful |
-| result_unit | Fictional unit label |
-| turnaround_hours | Hours between receipt and result |
-| collection_date | Date extracted from collection timestamp |
-
-## Data-quality rules
-
-The pipeline rejects rows with missing required fields, invalid statuses, duplicate record IDs, invalid collection/receipt timestamps, receipt before collection, completed records without a result timestamp or numeric result, and result timestamps before receipt.
-
-Rejected rows are retained in a separate CSV with a `rejection_reason` column so issues can be investigated rather than silently discarded.
-
-## Limitations and next improvements
-
-This first version is a local batch pipeline. Useful next iterations include incremental file ingestion, configurable validation rules, automated tests, a scheduled run, a cloud storage source, and a cloud-hosted database. Do not describe these as implemented until they are built and tested.
-
-## Suggested GitHub description
-
-End-to-end healthcare laboratory operations analytics pipeline using Python, Pandas, PostgreSQL, SQL, and Power BI. Includes synthetic data generation, ETL, data quality validation, rejected-record reporting, and operational analytics views.
+```text
+healthcare-lab-data-pipeline/
+│
+├── data/
+│   ├── raw/
+│   │   └── laboratory_tests.csv
+│   └── processed/
+│
+├── src/
+│   ├── config.py
+│   ├── etl.py
+│   ├── database.py
+│   └── load_data.py
+│
+├── sql/
+│   └── analytics.sql
+│
+├── tests/
+│   ├── test_etl
